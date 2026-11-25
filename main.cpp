@@ -54,7 +54,7 @@ void billboardtest() {
 	maze.cells[12][10] = 2;
 
 	maze.characters.push_back(Maze3dCharacter{3, 0.6, 1, {9.5, 9.7}});
-	// maze.characters.push_back(Maze3dCharacter{3, 0.6, 1, {11.3, 10}});
+	maze.characters.push_back(Maze3dCharacter{3, 0.6, 1, {11.3, 10}});
 
 	cout << maze.renderBuffer(1024, 1024*3/4, {8.5f, 8.5f}) << endl;
 }
@@ -99,7 +99,7 @@ void runMazeWithBillboarding() {
 }
 
 int main() {
-	runMazeWithBillboarding();
+	billboardtest();
 	// runMaze();
 	return 0;
 }

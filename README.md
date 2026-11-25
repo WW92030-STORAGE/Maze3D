@@ -9,7 +9,7 @@ Supports grid-based block maps and billboarded sprites.
 	Maze3d maze(16, 16);
 	// set up textures. Textures can be a single color or a 2D std::vector representing a texture. Colors are in RGBA uint32_t, largest to smallest. 
 	maze.textures[0] = Maze3dTexture(rgb32(255, 0, 0)); // single color texture
-	maze.textures[1] = Maze3dTexture(Maze3dTex::animationsingleframe); // vector based image texture
+	maze.textures[1] = Maze3dTexture(std::vector<std::vector<uint32_t>>({{rgb32(160, 128, 128), rgb32(128, 160, 160)}, {rgb32(128, 160, 160), rgb32(160, 128, 128)}})); // vector based image texture
 	maze.textures[2] = Maze3dTexture(Maze3dTex::protogen); // another vector based image texture. this one has transparency.
 
 	// id 0 is air, id=ID maps to texture textures[ID - 1]
