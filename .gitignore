@@ -6,3 +6,4 @@ VIDEO.gif
 examples/*.mov
 maze3d.out
 examples_ignore/*
+src/navmesh2d.h

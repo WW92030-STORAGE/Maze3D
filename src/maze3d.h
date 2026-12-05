@@ -9,119 +9,7 @@
 #include <random>
 #include <array>
 
-#include <iostream>
-
-
-// your code here
-
-const float SQUARE_FOV = 2 * atan(0.5);
-
-constexpr bool isFloatZero(float f) {
-	constexpr float E = 1e-5;
-	return -E < f && f < E;
-}
-
-constexpr bool isZeroOne(float f) {
-	return isFloatZero(f) || isFloatZero(f - 1);
-}
-
-inline float normalizeAngle(float f) {
-	constexpr float TAU = 2.0f * M_PI;
-	float g = fmod(f, TAU);
-	if (g < -M_PI) g += TAU;
-	if (g > M_PI) g -= TAU;
-	return g;
-}
-
-// UTILS
-
-std::string u8tohex(uint8_t x) {
-	std::string res = "xx";
-	uint8_t unit = x & 15;
-	res[1] = (unit >= 10) ? ('A' + (unit - 10)) : ('0' + unit);
-	x>>=4;
-	res[0] = (x >= 10) ? ('A' + (x - 10)) : ('0' + x);
-	return res;
-}
-
-uint32_t rgb32(uint8_t r, uint8_t g, uint8_t b) {
-	return 255 | ((uint32_t)(r)<<24) | ((uint32_t)(g)<<16) | ((uint32_t)(b)<<8);
-}
-
-std::array<uint8_t, 4> decodeRGBA(uint32_t x) {
-	return {(uint8_t)(x>>24), (uint8_t)((x>>16)&255), (uint8_t)((x>>8)&255), (uint8_t)(x&255)};
-}
-
-uint32_t rgba(std::array<uint8_t, 4> x) {
-	return (uint32_t)(x[3]) | ((uint32_t)(x[0])<<24) | ((uint32_t)(x[1])<<16) | ((uint32_t)(x[2])<<8);
-}
-
-uint32_t blend(uint32_t bg, uint32_t ontop) {
-	std::array<uint8_t, 4> bgRGBA = decodeRGBA(bg);
-	std::array<uint8_t, 4> ontopRGBA = decodeRGBA(ontop);
-	float p = ontopRGBA[3] / 255.0f;
-	float q = 1.0f - p;
-	for (int i = 0; i < 4; i++) bgRGBA[i] = q * bgRGBA[i] + p * ontopRGBA[i];
-	return rgba(bgRGBA);
-}
-
-std::string rgba32tohex(uint32_t x) {
-	std::string res = "xxxxxxxx";
-	for (int i = 7; i >= 0; i--) {
-		uint32_t unit = x & 15;
-		res[i] = (unit >= 10) ? ('A' + (unit - 10)) : ('0' + unit);
-		x>>=4;
-	}
-	return res;
-}
-
-uint32_t scaleColor(uint32_t color, float f) {
-	if (f < 0.0f) f = 0.0f;
-	if (f > 1.0f) f = 1.0f;
-	uint32_t r = (color>>24)&255;
-	uint32_t g = (color>>16)&255;
-	uint32_t b = (color>>8)&255;
-	uint32_t a = color & 255;
-	return ((uint32_t(r * f))<<24) | ((uint32_t(g * f))<<16) | ((uint32_t(b * f))<<8) | a;
-}
-
-struct Maze3dVec2 {
-	float x = 0;
-	float y = 0;
-
-	std::string to_string() {
-		return "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
-	}
-
-	Maze3dVec2 operator+(const Maze3dVec2& o) {
-		return {x + o.x, y + o.y};
-	}
-	Maze3dVec2 operator-(const Maze3dVec2& o) {
-		return {x - o.x, y - o.y};
-	}
-	Maze3dVec2 operator*(float f) {
-		return {x * f, y * f};
-	}
-
-	float normsquared() {
-		return x * x + y * y;
-	}
-	float length() {
-		return sqrtf(normsquared());
-	}
-	float angle() {
-		return normalizeAngle(atan2(y, x));
-	}
-	float dot(Maze3dVec2 o) {
-		return x * o.x + y * o.y;
-	}
-	Maze3dVec2 normalized() {
-		float len = length();
-		if (isFloatZero(len)) return {x, y};
-		float inv = 1.0f / len;
-		return {x * inv, y * inv};
-	}
-};
+#include "maze3dutils.h"
 
 struct Maze3dTexture {
 	std::vector<std::vector<uint32_t>> tex;
@@ -153,22 +41,6 @@ struct Maze3dColumn {
 	std::string to_string() { return "Maze3dColumn" + disp(); }
 };
 
-// Takes an input and a unit vector, find out how much is needed to move to hit the next horizontal or vertical grid line
-float raymarch(Maze3dVec2 v, Maze3dVec2 u = {1.0f, 0.0f}) {
-	float remx = v.x - floorf(v.x);
-	float remy = v.y - floorf(v.y);
-	if (u.x > 0) remx = 1.0f - remx;
-	else if (isFloatZero(remx)) remx = 1.0f;
-	if (u.y > 0) remy = 1.0f - remy;
-	else if (isFloatZero(remy)) remy = 1.0f;
-
-	float relx = 1.0f;
-	float rely = 1.0f;
-	if (!isFloatZero(u.x)) relx = remx / fabs(u.x);
-	if (!isFloatZero(u.y)) rely = remy / fabs(u.y);
-	return std::min(relx, rely);
-}
-
 // Billboarding system
 
 struct Maze3dCharacter {
@@ -177,6 +49,11 @@ struct Maze3dCharacter {
 	float height = 0.5f;
 	Maze3dVec2 pos;
 	float verticalPosition = 0.0f;
+
+	std::string disp() {
+		return "[texId=" + std::to_string(texId) + ", w=" + std::to_string(width) + ", h=" + std::to_string(height) + "p=" + pos.to_string() + "vp=" + std::to_string(verticalPosition) + "]";
+	}
+	std::string to_string() { return "Maze3dCharacter" + disp(); }
 };
 
 /*
@@ -225,6 +102,9 @@ struct Maze3d {
 		if (r < 0 || c < 0 || r >= R || c >= C) return -1;
 		return cells[r][c];
 	}
+	uint8_t get(Maze3dCell v) {
+		return get(v.first, v.second);
+	}
 	uint8_t get(Maze3dVec2 v) {
 		return get(floorf(v.x), floorf(v.y));
 	}
@@ -234,6 +114,20 @@ struct Maze3d {
 		if (id <= 0) return 0;
 		if (id > textures.size()) return 0;
 		return textures[id - 1].get({u, 1.0f - v});
+	}
+
+	Maze3dCell getRandomCell() {
+		std::vector<Maze3dCell> cells;
+		for (int r = 0; r < R; r++) {
+			for (int c = 0; c < C; c++) cells.push_back({r, c});
+		}
+		if (cells.size() <= 0) return {0, 0};
+		return cells[randint(0, cells.size() - 1)];
+	}
+
+	Maze3dVec2 getRandomPosition() {
+		Maze3dCell cell = getRandomCell();
+		return {cell.first + rand01(), cell.second + rand01()};
 	}
 
 	void setAllWalls(uint8_t x) {

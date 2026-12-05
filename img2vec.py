@@ -5,7 +5,7 @@ import sys
 
 INPUT = "img"
 NAME = ""
-INFILE = "protogen.png"
+INFILE = "rat.png"
 OUTPUT = "misc"
 OUTSUF = "_texture.dat"
 

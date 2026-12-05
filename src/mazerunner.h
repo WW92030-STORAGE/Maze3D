@@ -10,8 +10,6 @@
 #include "maze3d.h"
 #include "hilbert.h"
 
-#include <iostream>
-
 /*
 
 Utils to generate and step through mazes
@@ -59,6 +57,7 @@ Maze3d generateHilbertMaze(uint8_t order = 4, uint64_t seed = 0) {
 }
 
 namespace MazeAction {
+	constexpr uint8_t NIL = 0;
 	constexpr uint8_t STEP = 1;
 	constexpr uint8_t RIGHT = 2;
 	constexpr uint8_t BACK = 4;
@@ -66,7 +65,7 @@ namespace MazeAction {
 	constexpr uint8_t SPIN = 16;
 };
 
-// All maze action pickers will always change position, unless it can't, in which case SPIN is returned.
+// All maze action pickers will always change position, unless it can't, in which case SPIN or NIL is returned.
 uint8_t rightHandRule(Maze3d& maze, int x, int y, int d) {
 	const int dx[4] = {1, 0, -1, 0};
 	const int dy[4] = {0, 1, 0, -1};
@@ -85,114 +84,6 @@ uint8_t rightHandRule(Maze3d& maze, int x, int y, int d) {
 	return MazeAction::SPIN;
 }
 
-void renderMazeRunner(Maze3d& maze, uint8_t (*makeMove)(Maze3d&, int, int, int), int LEN = 128, int height = 64, int NMOVES = 1024, int FPM = 8, float FOV = SQUARE_FOV, int sx = 0, int sy = 0, std::string OUT_DIR = "video") {
-	if (FPM < 0) FPM = 1;
-
-	if (maze.get(sx, sy)) {
-		for (int r = 0; r < maze.R; r++) {
-			for (int c = 0; c < maze.C; c++) {
-				if (!maze.get(r, c)) {
-					sx = r;
-					sy = c;
-				}
-			}
-		}
-	}
-	const int dx[4] = {1, 0, -1, 0};
-	const int dy[4] = {0, 1, 0, -1};
-	int x = sx;
-	int y = sy;
-	int d = 1;
-
-	float invFPM = 1.0f / FPM;
-	float turnStep = invFPM * (M_PI * 0.5f);
-
-	int framecount = 0;
-	for (int mv = 0; mv < NMOVES; mv++) {
-		float tx = x;
-		float ty = y;
-		float td = cardinals[d];
-		uint8_t action = makeMove(maze, x, y, d);
-		if (action & MazeAction::RIGHT) {
-			int dp = (d + 3) & 3;
-
-			for (int i = 0; i < FPM; i++) {
-				std::string FILE_OUT = OUT_DIR + "/FRAME_" + std::to_string(framecount++);
-				td -= turnStep;
-				std::ofstream output(FILE_OUT);
-				output << maze.renderBuffer(LEN, height, {tx + 0.5f, ty + 0.5f}, td, FOV);
-				output.close();
-			}
-			d = dp;
-		} if (action & MazeAction::LEFT) {
-			int dp = (d + 1) & 3;
-
-			for (int i = 0; i < FPM; i++) {
-				std::string FILE_OUT = OUT_DIR + "/FRAME_" + std::to_string(framecount++);
-				td += turnStep;
-				std::ofstream output(FILE_OUT);
-				output << maze.renderBuffer(LEN, height, {tx + 0.5f, ty + 0.5f}, td, FOV);
-				output.close();
-			}
-			d = dp;
-		} if (action & MazeAction::BACK) {
-			int dp = (d + 1) & 3;
-
-			for (int i = 0; i < FPM; i++) {
-				std::string FILE_OUT = OUT_DIR + "/FRAME_" + std::to_string(framecount++);
-				td += turnStep;
-				std::ofstream output(FILE_OUT);
-				output << maze.renderBuffer(LEN, height, {tx + 0.5f, ty + 0.5f}, td, FOV);
-				output.close();
-			}
-			d = dp;
-			if (x == sx && y == sy && d == 0) {
-				std::cout << "LOOPED\n";
-				break;
-			}
-			dp = (d + 1) & 3;
-
-			for (int i = 0; i < FPM; i++) {
-				std::string FILE_OUT = OUT_DIR + "/FRAME_" + std::to_string(framecount++);
-				td += turnStep;
-				std::ofstream output(FILE_OUT);
-				output << maze.renderBuffer(LEN, height, {tx + 0.5f, ty + 0.5f}, td, FOV);
-				output.close();
-			}
-			d = dp;
-		}	
-		if (x == sx && y == sy && d == 0) {
-			std::cout << "LOOPED\n";
-			break;
-		}
-		if (action && !(action & MazeAction::SPIN)) { // a non-spin action always moves forward after turning.
-			int xp = x + dx[d];
-			int yp = y + dy[d];
-
-			for (int i = 0; i < FPM; i++) {
-				std::string FILE_OUT = OUT_DIR + "/FRAME_" + std::to_string(framecount++);
-				tx += dx[d] * invFPM;
-				ty += dy[d] * invFPM;
-				std::ofstream output(FILE_OUT);
-				output << maze.renderBuffer(LEN, height, {tx + 0.5f, ty + 0.5f}, cardinals[d], FOV);
-				output.close();
-			}
-			x = xp;
-			y = yp;
-		}
-		if (mv % 16 == 0) std::cout << "MV " << (mv+1) << "/" << NMOVES << ":" << x << " " << y << " " << d << "\n";
-
-		if (x == sx && y == sy && d == 0) {
-			std::cout << "LOOPED\n";
-			break;
-		}
-	}
-
-	std::cout << "FRAMES: " << framecount << "\n";
-
-	std::ofstream output(OUT_DIR + "/LEN");
-	output << framecount;
-	output.close();
-}
+uint8_t doNothing(Maze3d& maze, int x, int y, int d) { return MazeAction::NIL; }
 
 #endif
