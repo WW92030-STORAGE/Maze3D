@@ -2,6 +2,7 @@
 #define TEXTURETEXTURE_MAZE3D_NORMEXT_NORMALEXISTING
 
 #include <vector>
+#include <cstdint>
 
 namespace Maze3dTex {
 
