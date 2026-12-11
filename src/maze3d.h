@@ -313,6 +313,15 @@ struct Maze3d {
 		return val;
 	}
 
+	std::vector<std::vector<uint32_t>> generateBuffer(int N = 64, int height = 0, Maze3dVec2 v = {0.5f, 0.5f}, float viewAngle = M_PI * 0.25f, float FOV = SQUARE_FOV) {
+		viewAngle = fmod(viewAngle, M_PI * 2.0f);
+		if (height <= 0) height = N;
+		std::vector<Maze3dColumn> columns = generateColumns(v, N, viewAngle, FOV);
+		std::vector<std::vector<uint32_t>> buf = buffer(columns, height, FOV);
+		drawCharacters(buf, columns, v, viewAngle, FOV);
+		return buf;
+	}
+
 	// image width, image height, player position, player direction, player FOV
 	std::string renderBuffer(int N = 64, int height = 0, Maze3dVec2 v = {0.5f, 0.5f}, float viewAngle = M_PI * 0.25f, float FOV = SQUARE_FOV) {
 		viewAngle = fmod(viewAngle, M_PI * 2.0f);
