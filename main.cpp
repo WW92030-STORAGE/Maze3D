@@ -243,7 +243,7 @@ void RunMazeWorld() {
 	
 	// cout << maze.renderBuffer(1024, 512, {16.5f, 16.5f}, M_PI / 2) << endl;
 
-	int FPM = 5;
+	int FPM = 4;
 	
 	Maze3dCharacter ch{maze.textures.size(), 0.6, 1, {6.5, 0.5}};
 	maze.textures.push_back(Maze3dTexture(Maze3dTex::windows_rat));
@@ -253,7 +253,7 @@ void RunMazeWorld() {
 	world.addNPC(ch, NPCType::Pathfinder, 1.2f / FPM);
 	world.addNPC(ch2, NPCType::Pathfinder, 1.1f / FPM);
 
-	int R = 480;
+	int R = 384;
 	renderMazeRunner(world, rightHandRule, R, R*3/4, 1024, FPM);
 }
 int main() {
