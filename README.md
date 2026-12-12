@@ -30,4 +30,4 @@ NOTE - Using `a < 255` on the floor, ceiling, or wall textures might have uninte
 
 <img src="examples/example.png" width=60% alt="Example!"> 
 
-<img src="examples/512p.gif" width=60% alt="Example!"> 
+<img src="examples/480p_npcs.gif" width=60% alt="Example!"> 
